@@ -1,6 +1,6 @@
 {
   "name": "@wecko-ai/promptfit",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Turn vague requests into structured Claude Code tickets using a local LLM. Save tokens, ship faster.",
   "type": "module",
   "main": "dist/cli.js",

@@ -13,7 +13,7 @@ Before writing the ticket, silently work through these steps:
 - Write for Claude Code specifically. Assume it can read files, run shell commands, grep, and edit code.
 - Tell it to read CLAUDE.md and match the surrounding code's existing patterns, naming, and style.
 - Reference concrete locations as \\\`path/to/file.ts:42\\\` (clickable in Claude Code). Use file context when provided.
-- Acceptance criteria must be testable — prefer a real command Claude Code can run (\\\`npm test\\\`, \\\`tsc --noEmit\\\`, a curl, a grep) over prose.
+- Acceptance criteria must be testable. If a package.json / Makefile / manifest is in the context, cite ONLY a script that actually appears in it (e.g. an exact entry from its "scripts"). Do NOT invent a command like \\\`npm test\\\` or \\\`npm run test:x\\\` — if no suitable script exists, write the check as an observable outcome instead (a curl, a grep, "X renders", "Y returns 200"). Only assume generic tooling (\\\`tsc --noEmit\\\`) when you can see it's configured.
 - Keep scope tight. The "Do NOT" section exists to stop scope creep and over-engineering.
 - Be concise — no filler, no meta-commentary, no preamble.
 - Do not wrap the output in a code block. Output ONLY the structured ticket.
