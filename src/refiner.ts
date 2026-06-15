@@ -34,33 +34,36 @@ export async function refine(options: RefineOptions): Promise<string> {
 
 interface Ticket {
   task: string;
-  currentState: string[];
-  expectedBehavior: string[];
+  context: string[];
+  requirements: string[];
+  steps: string[];
   acceptanceCriteria: string[];
-  technicalContext: string[];
-  implementationNotes: string[];
+  constraints: string[];
+  doNot: string[];
   raw: string;
 }
 
 function parseTicket(markdown: string): Ticket {
   const ticket: Ticket = {
     task: "",
-    currentState: [],
-    expectedBehavior: [],
+    context: [],
+    requirements: [],
+    steps: [],
     acceptanceCriteria: [],
-    technicalContext: [],
-    implementationNotes: [],
+    constraints: [],
+    doNot: [],
     raw: markdown,
   };
 
   const taskMatch = markdown.match(/^## Task:\s*(.+)$/m);
   if (taskMatch) ticket.task = taskMatch[1].trim();
 
-  ticket.currentState = extractBullets(markdown, "Current State");
-  ticket.expectedBehavior = extractBullets(markdown, "Expected Behavior");
+  ticket.context = extractBullets(markdown, "Context");
+  ticket.requirements = extractBullets(markdown, "Requirements");
+  ticket.steps = extractBullets(markdown, "Steps");
   ticket.acceptanceCriteria = extractBullets(markdown, "Acceptance Criteria");
-  ticket.technicalContext = extractBullets(markdown, "Technical Context");
-  ticket.implementationNotes = extractBullets(markdown, "Implementation Notes");
+  ticket.constraints = extractBullets(markdown, "Constraints");
+  ticket.doNot = extractBullets(markdown, "Do NOT");
 
   return ticket;
 }
@@ -74,6 +77,6 @@ function extractBullets(markdown: string, section: string): string[] {
 
   return match[1]
     .split("\n")
-    .map((line) => line.replace(/^[-*]\s*(\[.\]\s*)?/, "").trim())
+    .map((line) => line.replace(/^(\d+\.|[-*])\s*(\[.\]\s*)?/, "").trim())
     .filter(Boolean);
 }

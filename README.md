@@ -1,8 +1,8 @@
 # promptfit
 
-**Turn vague requests into structured tickets for coding agents.**
+**Turn vague requests into structured Claude Code tickets — using a local LLM.**
 
-Stop burning tokens on ambiguous prompts. `promptfit` uses a local LLM to transform one-liner requests into structured, actionable tickets — then pipes them to Claude Code, Codex, or any coding agent.
+Stop burning agent turns on ambiguous prompts. `promptfit` runs a one-liner request through a local model and hands Claude Code a clear, testable ticket instead of a guess.
 
 ```bash
 pf 'fix the login button on mobile' | claude -p
@@ -10,21 +10,20 @@ pf 'fix the login button on mobile' | claude -p
 
 ## Why
 
-Coding agents waste tokens figuring out what you mean. A vague prompt like *"fix the login button on mobile"* forces the agent into a 3,000+ token reasoning loop just to understand the task. A structured ticket gets it done in ~800 tokens.
+A vague prompt makes the agent explore before it can act: read files, grep, infer scope, sometimes redo work. A structured ticket — concrete files, ordered steps, testable acceptance criteria, explicit out-of-scope — collapses that exploration into a direct implementation pass.
 
 | | Vague Prompt | Structured Ticket |
 |---|---|---|
-| **Agent thinking tokens** | ~3,000 | ~800 |
+| **Agent work before acting** | Explores, guesses scope | Goes straight to the change |
 | **Accuracy** | Hit or miss | Targeted |
-| **Cost per task (GPT-4o)** | ~$0.09 | ~$0.024 |
-| **Local refinement cost** | — | $0.00 |
+| **Where the clarifying work happens** | Expensive cloud agent | Free local model |
 
-**Refinement happens locally** (Ollama) — so structuring is free. You save tokens on every downstream agent call.
+The refinement runs locally (Ollama), so structuring costs nothing. Actual token savings vary by task and codebase — measure on your own prompts rather than trusting a fixed percentage.
 
 ## Install
 
 ```bash
-npm install -g promptfit
+npm install -g @wecko-ai/promptfit
 ```
 
 Requires [Ollama](https://ollama.com) running locally (or any OpenAI-compatible API).
@@ -33,7 +32,7 @@ Requires [Ollama](https://ollama.com) running locally (or any OpenAI-compatible 
 # Start Ollama
 ollama serve
 
-# Pull a recommended model
+# Pull the recommended model
 ollama pull qwen3:8b
 ```
 
@@ -46,7 +45,7 @@ pf 'fix the login button on mobile'
 # Pipe directly to Claude Code
 pf 'add dark mode to settings page' | claude -p
 
-# Include file context for smarter tickets
+# Include file context for sharper, file:line-aware tickets
 pf 'fix the nav dropdown' --context src/components/Nav.tsx
 ```
 
@@ -55,7 +54,7 @@ pf 'fix the nav dropdown' --context src/components/Nav.tsx
 ```
 Usage: pf [options] [prompt...]
 
-Turn vague requests into structured tickets for coding agents
+Turn vague requests into structured Claude Code tickets
 
 Options:
   -V, --version          output the version number
@@ -71,9 +70,6 @@ Options:
 ### Examples
 
 ```bash
-# Basic refinement
-pf 'fix the login button on mobile'
-
 # With file context
 pf 'refactor the auth flow' --context src/auth.ts src/middleware.ts
 
@@ -101,94 +97,71 @@ pf 'add rate limiting to the API' --context src/routes/ | claude -p
 ```markdown
 ## Task: Fix mobile login button not responding to taps
 
-### Current State
-- Login button exists but is unresponsive on mobile viewports
-- Likely a touch target size or z-index issue
+### Context
+- Read CLAUDE.md and src/components/LoginButton.tsx before changing anything.
+- Login button is unresponsive on mobile viewports — likely a touch-target or z-index issue.
 
-### Expected Behavior
-- Login button responds to taps on all mobile devices
-- Touch target meets 44x44px minimum accessibility guideline
+### Requirements
+- Button responds to taps on all mobile devices.
+- Touch target meets the 44x44px minimum accessibility guideline.
+
+### Steps
+1. Inspect LoginButton.tsx for z-index/padding → verify in DevTools device emulation.
+2. Fix the touch target → verify tap works on iOS Safari and Chrome Android.
 
 ### Acceptance Criteria
 - [ ] Button responds to tap on iOS Safari and Chrome Android
 - [ ] Touch target is at least 44x44px
-- [ ] No overlapping elements blocking the button
-- [ ] Works in both portrait and landscape orientation
+- [ ] No overlapping element blocks the button
+- [ ] Works in portrait and landscape
 
-### Technical Context
-- Component: src/components/LoginButton.tsx
-- Likely CSS issue — check z-index stacking and padding
-
-### Implementation Notes
-- Check for overlapping elements with higher z-index
-- Verify min-height/min-width on the button or its container
-- Test with Chrome DevTools device emulation
+### Do NOT
+- Restyle unrelated buttons
+- Change the auth logic — this is a tap/layout fix only
 ```
-
-## Configuration
-
-All options can be set via CLI flags. No config file needed.
-
-| Flag | Default | Description |
-|---|---|---|
-| `--model` | `qwen3:8b` | Ollama model name |
-| `--api-url` | `http://localhost:11434` | LLM API endpoint |
-| `--api-key` | — | API key for cloud APIs |
-| `--context` | — | Files to include as context |
-| `--json` | `false` | JSON output mode |
-| `-i` | `false` | Interactive mode |
 
 ## How It Works
 
 ```
-┌─────────────────┐     ┌──────────────┐     ┌─────────────────┐
+┌──────────────────┐     ┌──────────────┐     ┌─────────────────┐
 │  Vague prompt    │────▶│  Local LLM   │────▶│  Structured     │
 │  "fix login btn" │     │  (Ollama)    │     │  ticket.md      │
-└─────────────────┘     └──────────────┘     └────────┬────────┘
-                                                      │
-       ┌──────────────────────────────────────────────┘
+└──────────────────┘     └──────────────┘     └────────┬────────┘
+                                                        │
+       ┌────────────────────────────────────────────────┘
        ▼
-┌─────────────────┐     ┌──────────────┐
-│  Coding agent   │────▶│  Clean code  │
-│  (Claude Code)  │     │  changes     │
-└─────────────────┘     └──────────────┘
+┌──────────────────┐     ┌──────────────┐
+│  Claude Code     │────▶│  Clean code  │
+│                  │     │  changes     │
+└──────────────────┘     └──────────────┘
 ```
 
-1. You type a vague request
-2. `pf` sends it to a local LLM (free, private, fast)
-3. The LLM structures it into a detailed ticket with acceptance criteria
-4. The ticket is piped to your coding agent, which executes with precision
+1. You type a vague request.
+2. `pf` sends it to a local LLM (free, private, fast).
+3. The LLM structures it into a Claude-Code-ready ticket with testable acceptance criteria.
+4. The ticket is piped to Claude Code, which implements with precision.
 
 ## Claude Code Integration
 
-Use `promptfit` as a native slash command inside Claude Code.
-
-### Install
+Use `promptfit` as a native `/refine` slash command inside Claude Code.
 
 ```bash
-# One-liner: install CLI + slash command
-npm install -g promptfit && bash <(curl -s https://raw.githubusercontent.com/user/promptfit/main/install-command.sh)
+# Install CLI + slash command
+npm install -g @wecko-ai/promptfit && bash <(curl -s https://raw.githubusercontent.com/Wecko-ai/promptfit/main/install-command.sh)
 
 # Or manually
 cp commands/refine.md .claude/commands/refine.md
 ```
 
-### Usage
-
-In Claude Code, type:
+Then, in Claude Code:
 
 ```
 /refine fix the login button on mobile
 ```
 
-Claude Code will:
-1. Run `pf` with your prompt to generate a structured ticket
-2. Use the ticket as the implementation specification
-3. Implement the task following the acceptance criteria
+Claude Code runs `pf` on your prompt, then uses the structured ticket as the implementation spec and follows the acceptance criteria.
 
-### ECC Compatibility
-
-`promptfit` ships as an [ECC](https://github.com/anthropics/ecc)-compatible skill. The slash command lives in `commands/refine.md` and the skill definition is in `skills/prompt-refinement/skill.md`.
+The slash command lives in `commands/refine.md`; the skill definition is in `skills/prompt-refinement/skill.md`.
 
 ## Supported Models
 
@@ -206,22 +179,10 @@ Any Ollama model works. Recommended:
 ollama pull qwen3:8b    # Recommended default
 ```
 
-## Monetization: modelfit.io
-
-`promptfit` is the open-source CLI. **[modelfit.io](https://modelfit.io)** is the SaaS layer:
-
-- **Team prompt libraries** — share structured templates across your org
-- **Analytics** — track token savings, prompt quality scores, agent success rates
-- **Cloud refinement** — no local GPU needed, fine-tuned models for higher quality
-- **Integrations** — GitHub Actions, Slack, Linear, Jira ticket auto-refinement
-- **Prompt versioning** — A/B test prompt structures, track what works
-
-The CLI stays free forever. The platform adds collaboration and scale.
-
 ## Contributing
 
 ```bash
-git clone https://github.com/user/promptfit.git
+git clone https://github.com/Wecko-ai/promptfit.git
 cd promptfit
 npm install
 npm run build
@@ -232,4 +193,4 @@ PRs welcome. Keep it minimal — the whole tool is under 500 lines.
 
 ## License
 
-MIT
+MIT — a [wecko.ai](https://wecko.ai) project.

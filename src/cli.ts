@@ -11,8 +11,8 @@ const program = new Command();
 
 program
   .name("pf")
-  .description("Turn vague requests into structured tickets for coding agents")
-  .version("1.0.0")
+  .description("Turn vague requests into structured Claude Code tickets")
+  .version("1.1.0")
   .argument("[prompt...]", "The vague prompt to refine")
   .option("-c, --context <files...>", "Files to include as context")
   .option("-m, --model <model>", "LLM model to use", DEFAULT_MODEL)

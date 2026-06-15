@@ -1,7 +1,7 @@
 {
-  "name": "promptfit",
-  "version": "1.0.0",
-  "description": "Turn vague requests into structured tickets for coding agents. Save tokens, ship faster.",
+  "name": "@wecko-ai/promptfit",
+  "version": "1.1.0",
+  "description": "Turn vague requests into structured Claude Code tickets using a local LLM. Save tokens, ship faster.",
   "type": "module",
   "main": "dist/cli.js",
   "bin": {
@@ -21,12 +21,15 @@
     "llm",
     "ollama",
     "claude",
-    "codex",
+    "claude-code",
     "coding-agent",
     "ticket",
     "refiner"
   ],
-  "author": "",
+  "author": "wecko-ai",
+  "publishConfig": {
+    "access": "public"
+  },
   "license": "MIT",
   "engines": {
     "node": ">=18.0.0"
